@@ -1,13 +1,11 @@
 import { defineConfig } from 'vitest/config';
 
-// Windows: VS Code may open the folder as "d:\" while Vitest uses "D:/"; one spelling avoids loading Vitest twice.
-const root = process.cwd().replace(/^[a-z]:/, (drive) => drive.toUpperCase());
-
 export default defineConfig({
-  root,
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // The first run downloads a MongoDB binary for mongodb-memory-server.
+    hookTimeout: 60_000,
     // Valid values for every variable, so config/env.ts passes without a .env file.
     env: {
       NODE_ENV: 'test',

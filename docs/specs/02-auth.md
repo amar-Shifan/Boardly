@@ -13,7 +13,7 @@ Out of scope for now: Google login (`POST /auth/google`), change-email, profile 
 | passwordHash | string | bcryptjs, cost 12, `select: false` |
 | role | enum `tutor` \| `student` \| `admin` | required |
 | avatarUrl | string \| null | default null |
-| timezone | string | IANA zone, default `Asia/Kolkata`; validate with `Intl.supportedValuesOf('timeZone')` |
+| timezone | string | IANA zone, default `Asia/Kolkata`; valid if `new Intl.DateTimeFormat('en', { timeZone })` doesn't throw (`Intl.supportedValuesOf` misses aliases like Asia/Kolkata and UTC) |
 | isEmailVerified | boolean | default false |
 | termsAcceptedAt | Date | required |
 | passwordChangedAt | Date \| null | set on reset/change |
