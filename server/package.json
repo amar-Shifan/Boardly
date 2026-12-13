@@ -36,5 +36,13 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "preferGlobalPath": true
+    }
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-win32-x64-msvc": "1.4.0"
   }
 }
