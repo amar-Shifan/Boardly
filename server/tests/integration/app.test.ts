@@ -83,6 +83,11 @@ describe('error handler', () => {
   it('hides the message of an unknown error in production, but logs it', async () => {
     // env.ts reads NODE_ENV once when imported, so load fresh copies of the modules.
     vi.stubEnv('NODE_ENV', 'production');
+    // env.ts refuses the console email transport in production.
+    vi.stubEnv('EMAIL_TRANSPORT', 'smtp');
+    vi.stubEnv('SMTP_HOST', 'smtp.example.com');
+    vi.stubEnv('SMTP_USER', 'user');
+    vi.stubEnv('SMTP_PASS', 'pass');
     vi.resetModules();
     const { createApp: createProdApp } = await import('../../src/app.js');
     const { logger } = await import('../../src/config/logger.js');

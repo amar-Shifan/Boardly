@@ -18,7 +18,11 @@ const envSchema = z
       .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
     CLIENT_URL: z.url(),
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
-    JWT_ACCESS_EXPIRES_IN: z.string().min(1).default('15m'),
+    // A number of seconds or a number + unit, as jsonwebtoken understands it: 900, 15m, 1h, 7d.
+    JWT_ACCESS_EXPIRES_IN: z
+      .string()
+      .regex(/^\d+(ms|s|m|h|d)?$/, 'must look like 900, 15m, 1h or 7d')
+      .default('15m'),
     TOKEN_HASH_SECRET: z.string().min(32, 'must be at least 32 characters'),
     EMAIL_TRANSPORT: z.enum(['console', 'smtp']).default('console'),
     SMTP_HOST: optionalString,
@@ -32,6 +36,14 @@ const envSchema = z
     ADMIN_PASSWORD: optionalString,
   })
   .superRefine((value, ctx) => {
+    // The console transport prints OTP codes and reset links to the log: fine on a laptop, never in production.
+    if (value.NODE_ENV === 'production' && value.EMAIL_TRANSPORT === 'console') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_TRANSPORT'],
+        message: 'must be smtp in production (console prints OTP codes to the log)',
+      });
+    }
     if (value.EMAIL_TRANSPORT !== 'smtp') return;
     for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'] as const) {
       if (!value[key]) {
