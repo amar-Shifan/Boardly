@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boardly Admin — Block user dialog</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#1F1A3D;background:transparent}
+button,label,select{cursor:pointer}
+*{box-sizing:border-box}
+</style>
+</head>
+<body>
+<div style="width: 540px; padding: 40px; font-family: 'Nunito', system-ui, sans-serif; color: #1F1A3D">
+<div role="alertdialog" aria-labelledby="cf-h" aria-describedby="cf-d" style="width: 460px; background: #FFFFFF; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 70px rgba(31,26,61,.35)">
+<span style="width: 52px; height: 52px; border-radius: 16px; background: #FFEDEB; color: #B4231F; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg></span>
+<h2 id="cf-h" style="margin: 0; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 24px">Block Sam Roy?</h2>
+<p id="cf-d" style="margin: 0; font-size: 15px; color: #4A4566; line-height: 1.5">Sam will be logged out and can't start or join sessions. Their classrooms stay saved. You can unblock them anytime.</p>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 800">Reason
+<select style="height: 46px; border-radius: 12px; border: 1.5px solid #D9D3F0; background: #FFFFFF; padding: 0 12px; font: inherit; font-weight: 600; font-size: 14px; color: #1F1A3D"><option>Spam or fake account</option><option>Abusive behaviour</option><option>Payment fraud</option><option>Other</option></select></label>
+<div style="display: flex; gap: 10px; margin-top: 6px">
+<button type="button" style="flex: 1; height: 48px; border-radius: 14px; border: 1.5px solid #D9D3F0; background: #FFFFFF; color: #1F1A3D; font: inherit; font-weight: 800; font-size: 15px">Cancel</button>
+<button type="button" style="flex: 1; height: 48px; border-radius: 14px; border: 0; background: #D93036; color: #FFFFFF; font: inherit; font-weight: 800; font-size: 15px">Yes, block</button>
+</div>
+</div>
+</div>
+</body>
+</html>

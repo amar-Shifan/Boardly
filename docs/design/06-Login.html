@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boardly — Log in</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@400;600;700;800&amp;family=Caveat:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#1F1A3D;background:#FFFFFF}
+a{color:#5B3DF5}a:hover{color:#4327D9}
+button,a,label{cursor:pointer}
+</style>
+<style>*{box-sizing:border-box} img,svg{display:inline-block}</style>
+</head>
+<body>
+<div style="display: flex; flex-wrap: wrap; min-height: 900px; background: #FFFFFF; font-family: 'Nunito', system-ui, sans-serif; color: #1F1A3D">
+
+<aside aria-hidden="true" style="flex: 1 1 480px; position: relative; overflow: hidden; background: #5B3DF5; color: #FFFFFF; padding: 48px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; min-height: 420px">
+<span style="position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; background: #FFD449"></span>
+<span style="position: absolute; left: -40px; bottom: 120px; width: 180px; height: 180px; border-radius: 52px; background: #FF8A6B; transform: rotate(16deg)"></span>
+<span style="position: absolute; right: 120px; bottom: 70px; width: 70px; height: 70px; border-radius: 50%; background: #3DD6B5"></span>
+<span style="position: relative; display: flex; align-items: center; gap: 10px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B3DF5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2-6 4-8 6-4s4 2 5-1 3-4 5-2"></path></svg></span>
+<span style="font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26px">Boardly</span></span>
+<div style="position: relative; display: flex; flex-direction: column; gap: 18px; max-width: 460px">
+<span style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 40px; color: #FFE58A; transform: rotate(-3deg); align-self: flex-start">welcome back!</span>
+<span style="font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 44px; line-height: 1.1">Your classes, notes and boards are right where you left them.</span>
+</div>
+<span style="position: relative; font-size: 14px; color: #EAE5FF">Teach live. Keep every class.</span>
+</aside>
+
+<main style="flex: 1 1 520px; display: flex; align-items: center; justify-content: center; padding: 48px 32px; box-sizing: border-box">
+<form style="width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px" novalidate>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 34px">Log in</h1>
+<p style="margin: 0; font-size: 15px; color: #5E5A7A">New to Boardly? <a href="07-Signup.html" style="font-weight: 800">Create an account</a></p>
+</div>
+
+<div role="alert" style="display: flex; align-items: center; gap: 10px; background: #FFEDEB; color: #A11D1A; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 700">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg>
+Invalid email or password. Please try again.</div>
+
+<button type="button" style="height: 50px; border-radius: 14px; border: 1.5px solid #D9D3F0; background: #FFFFFF; color: #1F1A3D; font: inherit; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"></path><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"></path><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1A10 10 0 0 0 2 12c0 1.6.4 3.1 1.1 4.6z" fill="#FBBC05"></path><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" fill="#EA4335"></path></svg>
+Continue with Google</button>
+
+<div style="display: flex; align-items: center; gap: 12px; color: #5E5A7A; font-size: 13px; font-weight: 700"><span style="flex: 1; height: 1px; background: #E7E3F5"></span>or<span style="flex: 1; height: 1px; background: #E7E3F5"></span></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="login-email" style="font-size: 14px; font-weight: 800">Email</label>
+<input id="login-email" type="email" value="anjali.menon@gmail.com" style="height: 50px; border-radius: 14px; border: 1.5px solid #D9D3F0; padding: 0 16px; font: inherit; font-size: 15px; color: #1F1A3D; outline: 0">
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<label for="login-pass" style="font-size: 14px; font-weight: 800">Password</label>
+<a href="21-ForgotPassword.html" style="font-size: 13px; font-weight: 800">Forgot password?</a>
+</div>
+<div style="display: flex; align-items: center; border-radius: 14px; border: 1.5px solid #D9D3F0; padding: 0 6px 0 16px; height: 50px">
+<input id="login-pass" type="password" value="password123" style="flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 15px; color: #1F1A3D; background: transparent">
+<button type="button" aria-label="Show password" style="width: 40px; height: 40px; border: 0; background: transparent; color: #4A4566; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+</div>
+</div>
+
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #5B3DF5">Keep me logged in</label>
+
+<a href="01-Main.html" style="height: 54px; border-radius: 14px; background: #5B3DF5; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Log in</a>
+
+<p style="margin: 0; font-size: 12px; color: #5E5A7A; text-align: center">By continuing you agree to our <a href="#terms">Terms</a> and <a href="#privacy">Privacy policy</a>.</p>
+</form>
+</main>
+</div>
+</body>
+</html>
