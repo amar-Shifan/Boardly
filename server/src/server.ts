@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createContainer } from './container.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
@@ -6,7 +7,9 @@ import { logger } from './config/logger.js';
 async function main(): Promise<void> {
   await connectDb(); // fail fast: don't accept requests without a database
 
-  const server = createApp().listen(env.PORT, () => {
+  // Build every repository, service and controller, then give the API routes to the app
+  const container = createContainer();
+  const server = createApp(container.apiRouter).listen(env.PORT, () => {
     logger.info(`Boardly API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
 

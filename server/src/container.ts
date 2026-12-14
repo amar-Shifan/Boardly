@@ -1,6 +1,10 @@
 // Composition root: the one place that decides which implementation each interface gets.
 // Everything else receives its dependencies through constructors (no DI library).
+import { Router } from 'express';
 import { env } from './config/env.js';
+import { AuthController } from './modules/auth/auth.controller.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
 import { MongoOtpRepository } from './modules/auth/otp.mongo.repository.js';
 import { MongoRefreshTokenRepository } from './modules/auth/refresh-token.mongo.repository.js';
 import { TokenService } from './modules/auth/token.service.js';
@@ -16,27 +20,50 @@ export interface ContainerOverrides {
 }
 
 export function createContainer(overrides: ContainerOverrides = {}) {
+  // 1. Data access
   const repositories = {
     users: new MongoUserRepository(),
     otps: new MongoOtpRepository(),
     refreshTokens: new MongoRefreshTokenRepository(),
   };
 
+  // 2. Helpers
   const emailService = overrides.emailService ?? createEmailService();
-
   const tokenService = new TokenService({
     accessSecret: env.JWT_ACCESS_SECRET,
     accessExpiresIn: env.JWT_ACCESS_EXPIRES_IN,
     isProduction: env.NODE_ENV === 'production',
   });
 
-  // AuthService and the auth router are wired here next.
+  // 3. Business logic
+  const authService = new AuthService(
+    repositories.users,
+    repositories.otps,
+    repositories.refreshTokens,
+    emailService,
+    tokenService,
+  );
+
+  // 4. HTTP layer
+  const authenticate = createAuthenticate(repositories.users, tokenService);
+  const rateLimiters = createRateLimiters();
+  const authController = new AuthController(authService, tokenService);
+
+  // 5. All API routes, mounted by app.ts at /api/v1
+  const apiRouter = Router();
+  apiRouter.use(
+    '/auth',
+    createAuthRouter({ controller: authController, authenticate, rateLimiters }),
+  );
+
   return {
     repositories,
     emailService,
     tokenService,
-    authenticate: createAuthenticate(repositories.users, tokenService),
-    rateLimiters: createRateLimiters(),
+    authService,
+    authenticate,
+    rateLimiters,
+    apiRouter,
   };
 }
 
