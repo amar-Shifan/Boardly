@@ -36,10 +36,14 @@ describe('register limiter', () => {
       error: {
         code: 'RATE_LIMITED',
         message: 'Too many requests, please try again later',
+        retryAfter: expect.any(Number),
         requestId: expect.stringMatching(/^BRD-[A-Z]{6}$/),
       },
     });
-    expect(res.headers['retry-after']).toBeDefined();
+    // About an hour left in the register window
+    expect(res.body.error.retryAfter).toBeGreaterThan(3500);
+    expect(res.body.error.retryAfter).toBeLessThanOrEqual(3600);
+    expect(res.headers['retry-after']).toBe(String(res.body.error.retryAfter));
   });
 });
 

@@ -10,6 +10,7 @@ interface ErrorBody {
   code: ErrorCode;
   message: string;
   fields?: Record<string, string>;
+  retryAfter?: number;
 }
 
 function send(res: Response, req: Request, status: number, error: ErrorBody): void {
@@ -26,7 +27,14 @@ function isJsonParseError(err: unknown): boolean {
 // Express recognises an error handler by its 4 parameters, so `_next` must stay.
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
-    return send(res, req, err.status, { code: err.code, message: err.message, fields: err.fields });
+    // The standard header for "try again in N seconds"; the body field is easier for the client to read.
+    if (err.retryAfter !== undefined) res.setHeader('Retry-After', String(err.retryAfter));
+    return send(res, req, err.status, {
+      code: err.code,
+      message: err.message,
+      fields: err.fields,
+      retryAfter: err.retryAfter,
+    });
   }
 
   if (err instanceof ZodError) {

@@ -32,7 +32,8 @@ export function createAuthRouter({ controller, authenticate, rateLimiters }: Aut
     controller.resendOtp,
   );
   router.post('/login', rateLimiters.login, validate({ body: loginSchema }), controller.login);
-  router.post('/refresh', controller.refresh); // uses the cookie, no body
+  // Uses the cookie, no body. On failure, clear the cookie before the error handler answers.
+  router.post('/refresh', controller.refresh, controller.clearRefreshCookieOnError);
   router.post('/logout', controller.logout); // works even with an expired access token
   router.get('/me', authenticate, controller.me);
 

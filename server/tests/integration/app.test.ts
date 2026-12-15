@@ -18,6 +18,9 @@ function boomRouter(): Router {
   router.get('/boom/unknown', () => {
     throw new Error('db exploded');
   });
+  router.get('/boom/retry-later', () => {
+    throw new AppError(429, ErrorCode.RATE_LIMITED, 'Wait a bit', undefined, { retryAfter: 42 });
+  });
   return router;
 }
 
@@ -69,6 +72,14 @@ describe('error handler', () => {
         requestId: expect.stringMatching(REQUEST_ID),
       },
     });
+  });
+
+  it('sends retryAfter as the Retry-After header and in the error body', async () => {
+    const res = await request(createApp(boomRouter())).get('/api/v1/boom/retry-later');
+
+    expect(res.status).toBe(429);
+    expect(res.headers['retry-after']).toBe('42');
+    expect(res.body.error).toMatchObject({ code: 'RATE_LIMITED', retryAfter: 42 });
   });
 
   it('turns an unknown error into 500 INTERNAL_ERROR with the message outside production', async () => {

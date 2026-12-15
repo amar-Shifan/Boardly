@@ -119,7 +119,7 @@ Body: `{ email, code }` (code = 6 digits)
 ### POST /resend-otp (public · limiter `otp`)
 Body: `{ email }`
 - Always 200 `{ message: "If the account exists, a new code was sent" }`.
-- Only acts if the user exists and is unverified. Cooldown: if the latest code was created < 60 s ago → 429 RATE_LIMITED with `retryAfter` seconds. Otherwise invalidate old codes, create and send a new one.
+- Only acts if the user exists and is unverified. Cooldown: if the latest code was created < 60 s ago → 429 RATE_LIMITED with `retryAfter` seconds (sent as the `Retry-After` header and as `error.retryAfter`; every 429, including the rate limiters', does the same). Otherwise invalidate old codes, create and send a new one.
 
 ### POST /login (public · limiter `login`: 5 failed attempts per 15 min per IP + email)
 Body: `{ email, password, rememberMe?: boolean }`

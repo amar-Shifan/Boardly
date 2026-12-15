@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { logger } from '../../config/logger.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { ErrorCode } from '../../shared/errors/error-codes.js';
 import { generateOtp, hmac, safeEqual, sha256 } from '../../shared/security/crypto.js';
@@ -97,7 +98,10 @@ export class AuthService {
       throw new AppError(400, ErrorCode.OTP_INVALID, `Wrong code. ${attemptsLeft} attempts left`);
     }
 
-    // 5. Correct: use up the code and mark the email verified
+    // 5. Right code, but a blocked user gets no session (checked before the code is used up)
+    if (user.status === 'blocked') throw accountBlockedError(user.blockReason);
+
+    // 6. Use up the code and mark the email verified
     await this.otps.markUsed(otp.id);
     const verified = await this.users.update(user.id, {
       isEmailVerified: true,
@@ -107,7 +111,7 @@ export class AuthService {
       throw new AppError(400, ErrorCode.OTP_INVALID, 'Invalid or expired code');
     }
 
-    // 6. Log them in straight away
+    // 7. Log them in straight away
     return this.startSession(verified, false, context);
   }
 
@@ -128,6 +132,8 @@ export class AuthService {
           429,
           ErrorCode.RATE_LIMITED,
           `Please wait ${seconds} seconds before requesting a new code`,
+          undefined,
+          { retryAfter: seconds },
         );
       }
     }
@@ -176,6 +182,11 @@ export class AuthService {
 
     // 2. Reuse detection: a revoked token should never be used again
     if (stored.revokedAt) {
+      // Likely a stolen copy: worth a line in the logs (ids only, never the token)
+      logger.warn('Refresh token reuse detected', {
+        userId: stored.userId,
+        familyId: stored.familyId,
+      });
       await this.refreshTokens.revokeFamily(stored.familyId);
       throw loginAgain;
     }

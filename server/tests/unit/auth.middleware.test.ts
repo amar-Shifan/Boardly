@@ -137,12 +137,15 @@ describe('authenticate', () => {
 
   it('accepts a token issued after, or in the same second as, the password change', async () => {
     const user = await createUser();
+    // Relative to now (a fixed date would make the 15-minute token expire as the calendar moves on).
+    // The start of the previous second, so both times below are in the past and in the same second.
+    const secondStart = Math.floor(Date.now() / 1000) * 1000 - 1000;
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-14T10:00:00.900Z'));
-    const token = tokens.signAccessToken(user); // iat = 10:00:00
+    vi.setSystemTime(secondStart + 900);
+    const token = tokens.signAccessToken(user); // iat = secondStart, in whole seconds
     vi.useRealTimers();
     // Changed 0.4 s earlier in the same second, e.g. the login right after a reset.
-    await users.update(user.id, { passwordChangedAt: new Date('2026-12-14T10:00:00.500Z') });
+    await users.update(user.id, { passwordChangedAt: new Date(secondStart + 500) });
 
     const res = await request(app).get('/me').set(bearer(token));
     expect(res.status).toBe(200);

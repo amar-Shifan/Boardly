@@ -1,4 +1,4 @@
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { ok } from '../../shared/http/response.js';
 import type {
   LoginInput,
@@ -43,15 +43,19 @@ export class AuthController {
     this.sendSession(res, session);
   };
 
+  // If this throws, clearRefreshCookieOnError (next in the route) removes the useless cookie.
   refresh = async (req: Request, res: Response) => {
-    try {
-      const session = await this.auth.refresh(readRefreshCookie(req), contextOf(req));
-      this.sendSession(res, session);
-    } catch (err) {
-      // A refresh that failed means the cookie is useless: remove it, then let the error handler answer
-      res.clearCookie(REFRESH_COOKIE_NAME, this.tokens.clearRefreshCookieOptions());
-      throw err;
-    }
+    const session = await this.auth.refresh(readRefreshCookie(req), contextOf(req));
+    this.sendSession(res, session);
+  };
+
+  /**
+   * Error middleware for the refresh route (4 parameters = Express only calls it after an error).
+   * A failed refresh means the cookie is useless: remove it, then pass the error to the error handler.
+   */
+  clearRefreshCookieOnError = (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    res.clearCookie(REFRESH_COOKIE_NAME, this.tokens.clearRefreshCookieOptions());
+    next(err);
   };
 
   logout = async (req: Request, res: Response) => {

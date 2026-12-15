@@ -138,6 +138,21 @@ describe('AuthService.verifyEmail', () => {
     });
   });
 
+  it('refuses a blocked user even with the right code, without using the code up', async () => {
+    const ctx = setup();
+    const { userId, code } = await registerAndGetCode(ctx);
+    await ctx.users.update(userId, { status: 'blocked', blockReason: 'Spam' });
+
+    await expect(ctx.service.verifyEmail({ email: validInput.email, code })).rejects.toMatchObject({
+      status: 403,
+      code: 'ACCOUNT_BLOCKED',
+      message: 'Your account has been blocked. Reason: Spam',
+    });
+    expect((await ctx.users.findById(userId))?.isEmailVerified).toBe(false);
+    expect(ctx.refreshTokens.all()).toHaveLength(0); // no session was created
+    expect(await ctx.otps.findLatestActive(userId, 'verify_email')).not.toBeNull();
+  });
+
   it('rejects a code that was already used', async () => {
     const ctx = setup();
     const { code } = await registerAndGetCode(ctx);
@@ -229,6 +244,8 @@ describe('AuthService.resendOtp', () => {
     await expect(ctx.service.resendOtp({ email: validInput.email })).rejects.toMatchObject({
       status: 429,
       code: 'RATE_LIMITED',
+      // Seconds left of the 60-second cooldown (sent as Retry-After and error.retryAfter)
+      retryAfter: expect.any(Number),
     });
   });
 

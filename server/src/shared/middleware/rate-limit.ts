@@ -6,9 +6,22 @@ import { ErrorCode } from '../errors/error-codes.js';
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
-// Hand the 429 to our error handler, so it has the standard error shape and a requestId.
-function rejectWithStandardError(_req: Request, _res: unknown, next: NextFunction): void {
-  next(new AppError(429, ErrorCode.RATE_LIMITED, 'Too many requests, please try again later'));
+// Hand the 429 to our error handler, so it has the standard error shape, a requestId and
+// retryAfter, like every other 429 (e.g. the resend-otp cooldown).
+function rejectWithStandardError(req: Request, _res: unknown, next: NextFunction): void {
+  const resetTime = req.rateLimit?.resetTime;
+  const retryAfter = resetTime
+    ? Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000))
+    : undefined;
+  next(
+    new AppError(
+      429,
+      ErrorCode.RATE_LIMITED,
+      'Too many requests, please try again later',
+      undefined,
+      { retryAfter },
+    ),
+  );
 }
 
 function limiter(options: Partial<Options>) {
