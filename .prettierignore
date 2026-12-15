@@ -3,3 +3,5 @@ dist
 coverage
 package-lock.json
 docs
+# shadcn-generated components keep their upstream style
+client/src/components/ui
