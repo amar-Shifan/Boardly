@@ -52,9 +52,9 @@ function initialsOf(name: string): string {
   return (first + last).toUpperCase();
 }
 
-export function UserAvatar({ user }: { user: AdminUser }) {
+export function UserAvatar({ user, className }: { user: AdminUser; className?: string }) {
   return (
-    <Avatar className="size-[34px]">
+    <Avatar className={cn('size-[34px]', className)}>
       {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
       <AvatarFallback
         className="text-xs font-extrabold text-ink"

@@ -202,9 +202,27 @@ describe('GET /admin/users/:id', () => {
       name: 'Anjali Menon',
       timezone: 'Asia/Kolkata',
       blockedBy: null,
+      blockedByName: null,
       updatedAt: expect.any(String),
     });
     expect(res.body.data.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('names the admin who blocked the user', async () => {
+    const user = await createUser();
+    await request(app)
+      .patch(`${BASE}/${user.id}/block`)
+      .set(asAdmin())
+      .send({ reason: 'Spam messages' })
+      .expect(200);
+
+    const res = await request(app).get(`${BASE}/${user.id}`).set(asAdmin());
+
+    expect(res.body.data.user).toMatchObject({
+      status: 'blocked',
+      blockedBy: expect.any(String),
+      blockedByName: ADMIN.name,
+    });
   });
 
   it('returns 400 for an invalid id', async () => {

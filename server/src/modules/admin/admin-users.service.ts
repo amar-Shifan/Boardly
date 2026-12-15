@@ -28,7 +28,10 @@ export class AdminUsersService {
 
   async getById(userId: string) {
     const user = await this.findOrThrow(userId);
-    return { user: toAdminUserDetail(user) };
+    // Show who blocked them by name. null when nobody is recorded (e.g. seeded demo users)
+    // or when that admin's account no longer exists.
+    const blockedBy = user.blockedBy ? await this.users.findById(user.blockedBy) : null;
+    return { user: toAdminUserDetail(user, blockedBy?.name ?? null) };
   }
 
   async block(adminId: string, userId: string, reason: string) {

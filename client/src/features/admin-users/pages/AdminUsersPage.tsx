@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
 import { BlockUserDialog } from '../components/BlockUserDialog';
 import { UnblockUserDialog } from '../components/UnblockUserDialog';
+import { UserDetailsSheet } from '../components/UserDetailsSheet';
 import { UsersFilters } from '../components/UsersFilters';
 import { UsersPagination } from '../components/UsersPagination';
 import { UsersTable } from '../components/UsersTable';
@@ -16,6 +17,8 @@ export function AdminUsersPage() {
   // Dates are shown in the admin's own time zone, not the browser's.
   const timeZone = useAuthStore((state) => state.user?.timezone ?? 'UTC');
 
+  // Only the id: the sheet loads the full, fresh details itself.
+  const [viewUserId, setViewUserId] = useState<string | null>(null);
   const [blockTarget, setBlockTarget] = useState<AdminUser | null>(null);
   const [unblockTarget, setUnblockTarget] = useState<AdminUser | null>(null);
 
@@ -62,6 +65,7 @@ export function AdminUsersPage() {
               sort={params.sort}
               onSortChange={(sort) => setParams({ sort })}
               timeZone={timeZone}
+              onView={(user) => setViewUserId(user.id)}
               onBlock={setBlockTarget}
               onUnblock={setUnblockTarget}
               onClearFilters={() => setParams({ search: '', role: null, status: null })}
@@ -73,6 +77,14 @@ export function AdminUsersPage() {
         )}
       </section>
 
+      <UserDetailsSheet
+        userId={viewUserId}
+        timeZone={timeZone}
+        onClose={() => setViewUserId(null)}
+        onBlock={setBlockTarget}
+        onUnblock={setUnblockTarget}
+      />
+      {/* After the sheet, so a dialog opened from the sheet shows on top of it */}
       <BlockUserDialog user={blockTarget} onClose={() => setBlockTarget(null)} />
       <UnblockUserDialog user={unblockTarget} onClose={() => setUnblockTarget(null)} />
     </>

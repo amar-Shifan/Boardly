@@ -46,7 +46,7 @@ export class InMemoryUserRepository implements IUserRepository {
       planCode: 'free',
       lastLoginAt: null,
       deletedAt: null,
-      createdAt: now,
+      createdAt: data.createdAt ?? now,
       updatedAt: now,
     };
     this.users.set(user.id, user);

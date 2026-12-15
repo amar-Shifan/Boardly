@@ -32,7 +32,8 @@ client/src/
 ├── stores/auth.store.ts  Zustand: { accessToken, user, setSession, clear }
 ├── features/auth/        api.ts (calls), schemas.ts (Zod, same rules as server), pages/, components/
 ├── features/admin-users/ api.ts, hooks.ts (TanStack Query), pages/, components/
-├── components/layout/    AuthLayout, AppLayout (sidebar), AdminLayout
+├── components/layout/    AuthSplitLayout (login, signup), AuthCardLayout (OTP, forgot, reset), AdminLayout
+│                         (AppLayout, the tutor/student sidebar, comes with the dashboard module)
 ├── components/routing/   ProtectedRoute({ roles? }), GuestRoute
 └── components/ui/        shadcn
 ```
@@ -69,7 +70,8 @@ After login: admin → `/admin/users`, tutor → `/tutor`, student → `/student
 ## Admin users page
 - Filters synced with the URL (`?page=&search=&role=&status=&sort=`), so refresh and back/forward keep them.
 - Search input debounced 400 ms; role and status selects; sortable "Joined" and "Last active" columns.
-- Table: avatar + name + email, role badge, status badge (blocked = coral), plan, joined date and last active, shown in the **admin's own time zone** with `Intl.DateTimeFormat`, row actions menu (View, Block / Unblock).
+- Table: avatar + name + email, role badge, status badge (blocked = the error red `#D93036` family, not coral, because red text on a light red pill reads better), plan, joined date and last active, shown in the **admin's own time zone** with `Intl.DateTimeFormat`, row actions menu (View, Block / Unblock; admins only get View).
+- **View** opens a side sheet (shadcn sheet) that loads `GET /admin/users/:id`: avatar, name, email, role, status (if blocked: reason, blocked date and who blocked them), plan, time zone, email verified, joined, last active (dates in the admin's time zone), with Block / Unblock buttons that open the same dialogs. Skeleton while loading, error state with retry.
 - TanStack Query `useQuery(['admin-users', params])` with `placeholderData: keepPreviousData` (no flicker when paging); skeleton rows while loading; empty state.
 - Block → dialog (31-DialogBlockUser) with a required reason (3–200 chars) → `useMutation` → toast → invalidate the list. Unblock → confirm alert-dialog.
 - Server-side pagination controls: previous/next, page numbers, "Showing 21–40 of 134".

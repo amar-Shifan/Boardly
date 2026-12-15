@@ -20,11 +20,13 @@ export function toAdminUserItem(user: User) {
 }
 
 // The single-user view: the list item plus a few more details.
-export function toAdminUserDetail(user: User) {
+// blockedByName is looked up by the service, because a User only stores the admin's id.
+export function toAdminUserDetail(user: User, blockedByName: string | null = null) {
   return {
     ...toAdminUserItem(user),
     timezone: user.timezone,
     blockedBy: user.blockedBy,
+    blockedByName,
     updatedAt: user.updatedAt,
   };
 }

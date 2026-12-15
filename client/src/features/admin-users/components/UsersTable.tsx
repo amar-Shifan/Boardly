@@ -27,6 +27,7 @@ interface UsersTableProps {
   sort: UserSort;
   onSortChange: (sort: UserSort) => void;
   timeZone: string;
+  onView: (user: AdminUser) => void;
   onBlock: (user: AdminUser) => void;
   onUnblock: (user: AdminUser) => void;
   onClearFilters: () => void;
@@ -42,6 +43,7 @@ export function UsersTable({
   sort,
   onSortChange,
   timeZone,
+  onView,
   onBlock,
   onUnblock,
   onClearFilters,
@@ -135,7 +137,12 @@ export function UsersTable({
                 <StatusBadge user={user} />
               </TableCell>
               <TableCell className="px-3 py-3 text-right">
-                <UserRowActions user={user} onBlock={onBlock} onUnblock={onUnblock} />
+                <UserRowActions
+                  user={user}
+                  onView={onView}
+                  onBlock={onBlock}
+                  onUnblock={onUnblock}
+                />
               </TableCell>
             </TableRow>
           ))}

@@ -31,7 +31,7 @@ Excludes soft-deleted users. Response:
 Implementation: the repository's `list(filter, page)` runs `find(...).sort().skip().limit()` and `countDocuments()` together with `Promise.all`. The `{ role, status, createdAt }` index supports the common filters.
 
 ## GET /admin/users/:id
-`:id` must be a valid ObjectId (validate → 400). Not found → 404. Returns the same item shape plus `timezone`, `blockedBy` (id) and `updatedAt`.
+`:id` must be a valid ObjectId (validate → 400). Not found → 404. Returns the same item shape plus `timezone`, `blockedBy` (id), `blockedByName` (that admin's name, or null when no admin is recorded or the account no longer exists) and `updatedAt`.
 
 ## PATCH /admin/users/:id/block
 Body `{ reason }`: trimmed, 3–200 chars.

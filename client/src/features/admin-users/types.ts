@@ -17,6 +17,14 @@ export interface AdminUser {
   blockedAt: string | null;
 }
 
+// Mirrors the server's toAdminUserDetail: GET /admin/users/:id, shown in the details sheet.
+export interface AdminUserDetail extends AdminUser {
+  timezone: string;
+  blockedBy: string | null; // the blocking admin's id
+  blockedByName: string | null; // null when no admin is recorded (e.g. seeded demo users)
+  updatedAt: string;
+}
+
 export const USER_STATUSES = ['active', 'blocked'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 

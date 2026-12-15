@@ -125,9 +125,25 @@ describe('AdminUsersService.getById', () => {
     const { user: detail } = await service.getById(user.id);
 
     expect(Object.keys(detail).sort()).toEqual(
-      [...ITEM_KEYS, 'blockedBy', 'timezone', 'updatedAt'].sort(),
+      [...ITEM_KEYS, 'blockedBy', 'blockedByName', 'timezone', 'updatedAt'].sort(),
     );
-    expect(detail).toMatchObject({ id: user.id, timezone: 'Asia/Kolkata', blockedBy: null });
+    expect(detail).toMatchObject({
+      id: user.id,
+      timezone: 'Asia/Kolkata',
+      blockedBy: null,
+      blockedByName: null,
+    });
+  });
+
+  it("includes the blocking admin's name for a blocked user", async () => {
+    const { service, users } = setup();
+    const admin = await createUser(users, { role: 'admin', name: 'Meera Admin' });
+    const target = await createUser(users);
+    await service.block(admin.id, target.id, 'Spam messages');
+
+    const { user: detail } = await service.getById(target.id);
+
+    expect(detail).toMatchObject({ blockedBy: admin.id, blockedByName: 'Meera Admin' });
   });
 
   it('throws 404 NOT_FOUND for an unknown or deleted user', async () => {

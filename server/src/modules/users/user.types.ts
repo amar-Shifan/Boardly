@@ -39,6 +39,8 @@ export interface NewUser {
   termsAcceptedAt: Date;
   timezone?: string;
   isEmailVerified?: boolean;
+  // Only for seeds and imports: a sign-up date in the past. Normally the database sets it.
+  createdAt?: Date;
 }
 
 // Fields that are allowed to change later

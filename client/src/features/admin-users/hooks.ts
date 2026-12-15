@@ -1,6 +1,12 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { blockUser, listUsers, unblockUser } from './api';
+import { blockUser, getUser, listUsers, unblockUser } from './api';
 import { DEFAULT_SORT, USER_ROLES, USER_SORTS, USER_STATUSES, type ListUsersParams } from './types';
 
 const ADMIN_USERS_KEY = 'admin-users';
@@ -15,7 +21,18 @@ export function useAdminUsers(params: ListUsersParams) {
   });
 }
 
-/** After a block or unblock, every cached list may be out of date: refetch them. */
+/**
+ * One user's details, for the side sheet. The key starts with ADMIN_USERS_KEY, so a block or
+ * unblock refreshes the open sheet too. skipToken = "don't fetch" while no user is chosen.
+ */
+export function useAdminUser(id: string | null) {
+  return useQuery({
+    queryKey: [ADMIN_USERS_KEY, 'detail', id],
+    queryFn: id ? () => getUser(id) : skipToken,
+  });
+}
+
+/** After a block or unblock, every cached list and detail may be out of date: refetch them. */
 function useInvalidateUsers() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: [ADMIN_USERS_KEY] });

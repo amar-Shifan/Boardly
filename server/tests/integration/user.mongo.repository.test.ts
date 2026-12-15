@@ -63,6 +63,14 @@ describe('create', () => {
       repo.create(newUser({ email: 'b@b.co', timezone: 'Mars/Olympus' })),
     ).rejects.toThrow('Invalid IANA time zone');
   });
+
+  it('keeps a createdAt given by a seed instead of using "now"', async () => {
+    const joinedAt = new Date('2026-09-01T10:00:00.000Z');
+    const user = await repo.create(newUser({ createdAt: joinedAt }));
+
+    expect(user.createdAt.toISOString()).toBe(joinedAt.toISOString());
+    expect((await repo.findById(user.id))?.createdAt.toISOString()).toBe(joinedAt.toISOString());
+  });
 });
 
 describe('findByEmail / findAuthByEmail', () => {
