@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { logger } from '../../config/logger.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { ErrorCode } from '../../shared/errors/error-codes.js';
-import { generateOtp, hmac, safeEqual, sha256 } from '../../shared/security/crypto.js';
+import { generateOtp, hmac, randomToken, safeEqual, sha256 } from '../../shared/security/crypto.js';
 import { hashPassword, verifyPassword } from '../../shared/security/password.js';
 import type { IEmailService } from '../email/email.service.js';
 import type { IUserRepository } from '../users/user.repository.js';
@@ -10,9 +10,11 @@ import { toPublicUser } from '../users/user.mapper.js';
 import type { User } from '../users/user.types.js';
 import { accountBlockedError } from './auth.errors.js';
 import type {
+  ForgotPasswordInput,
   LoginInput,
   RegisterInput,
   ResendOtpInput,
+  ResetPasswordInput,
   VerifyEmailInput,
 } from './auth.schemas.js';
 import type { IOtpRepository } from './otp.repository.js';
@@ -23,6 +25,7 @@ const MINUTE_MS = 60 * 1000;
 const VERIFY_CODE_TTL_MS = 10 * MINUTE_MS;
 const MAX_OTP_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 60 * 1000;
+const RESET_TOKEN_TTL_MS = 15 * MINUTE_MS;
 
 // A real bcrypt hash (cost 12) of a password nobody uses. Login compares against it when the
 // email doesn't exist, so "no such user" takes as long as "wrong password".
@@ -41,6 +44,8 @@ export class AuthService {
     private readonly refreshTokens: IRefreshTokenRepository,
     private readonly email: IEmailService,
     private readonly tokens: TokenService,
+    /** The React app's address, for links in emails (e.g. http://localhost:5173). */
+    private readonly clientUrl: string,
   ) {}
 
   async register(input: RegisterInput) {
@@ -214,6 +219,60 @@ export class AuthService {
       if (stored) await this.refreshTokens.revoke(stored.id);
     }
     return { message: 'Logged out' };
+  }
+
+  async forgotPassword(input: ForgotPasswordInput) {
+    // Same answer for every email, so nobody can use this form to find out who has an account
+    const message = "If an account exists, we've emailed a reset link";
+
+    // Only real, usable accounts get a link (not unverified or blocked ones)
+    const user = await this.users.findByEmail(input.email);
+    if (!user || user.status !== 'active' || !user.isEmailVerified) return { message };
+
+    // 1. Older links stop working; only the newest one counts
+    await this.otps.invalidateAll(user.id, 'reset_password');
+
+    // 2. A long random token in the link; the database only keeps its HMAC,
+    //    so a leaked database gives no working links
+    const token = randomToken(32);
+    await this.otps.create({
+      userId: user.id,
+      purpose: 'reset_password',
+      codeHash: hmac(token),
+      expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+    });
+
+    // 3. The link opens the React reset page, which sends the token back to us
+    const resetUrl = `${this.clientUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    await this.email.sendPasswordReset(user.email, user.name, resetUrl);
+    return { message };
+  }
+
+  async resetPassword(input: ResetPasswordInput) {
+    const invalidLink = new AppError(
+      400,
+      ErrorCode.OTP_INVALID,
+      'This reset link is invalid or has expired',
+    );
+
+    // 1. Unknown, used and expired tokens all look the same (the repository filters used/expired)
+    const otp = await this.otps.findActiveByHash('reset_password', hmac(input.token));
+    if (!otp) throw invalidLink;
+
+    // 2. Use the link up BEFORE changing the password, so it can never work twice
+    await this.otps.markUsed(otp.id);
+
+    // 3. Store the new hash; passwordChangedAt makes authenticate reject older access tokens
+    const passwordHash = await hashPassword(input.password);
+    const updated = await this.users.update(otp.userId, {
+      passwordHash,
+      passwordChangedAt: new Date(),
+    });
+    if (!updated) throw invalidLink; // the account was deleted meanwhile
+
+    // 4. Log out every device: whoever knew the old password loses their sessions too
+    await this.refreshTokens.revokeAllForUser(otp.userId);
+    return { message: 'Password updated. Please log in.' };
   }
 
   async me(userId: string) {

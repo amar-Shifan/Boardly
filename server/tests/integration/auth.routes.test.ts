@@ -1,6 +1,6 @@
 import type { Express } from 'express';
 import request, { type Response } from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createContainer } from '../../src/container.js';
 import { FakeEmailService } from '../fakes/fake-email.service.js';
@@ -263,5 +263,93 @@ describe('rate limits and cooldowns', () => {
     expect(res.body.error.retryAfter).toBeGreaterThan(0);
     expect(res.body.error.retryAfter).toBeLessThanOrEqual(60);
     expect(res.headers['retry-after']).toBe(String(res.body.error.retryAfter));
+  });
+});
+
+describe('forgot and reset password', () => {
+  const NEW_PASSWORD = 'New#Password9';
+  const forgotMessage = "If an account exists, we've emailed a reset link";
+
+  const forgot = (email: string) =>
+    request(app).post('/api/v1/auth/forgot-password').send({ email });
+  const reset = (token: string, password: string) =>
+    request(app).post('/api/v1/auth/reset-password').send({ token, password });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('forgot → link → reset: new password works, old sessions and tokens do not', async () => {
+    // A logged-in user with an access token and a refresh cookie
+    const verified = await registerAndVerify();
+    const oldAccessToken: string = verified.body.data.accessToken;
+    const oldCookie = cookiePair(getRtCookie(verified)!);
+
+    // 1. Ask for a link; read the token from the "emailed" URL
+    const forgotRes = await forgot('anjali@gmail.com');
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.data).toEqual({ message: forgotMessage });
+    const resetUrl = fakeEmail.lastResetUrlFor('anjali@gmail.com')!;
+    expect(resetUrl).toMatch(/^http:\/\/localhost:5173\/reset-password\?token=/);
+    const token = new URL(resetUrl).searchParams.get('token')!;
+
+    // authenticate compares whole seconds, so a token from the same second as the reset is
+    // still accepted on purpose. Move the clock 2 s ahead so the old token is clearly older.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 2000);
+
+    // 2. Reset
+    const resetRes = await reset(token, NEW_PASSWORD);
+    expect(resetRes.status).toBe(200);
+    expect(resetRes.body.data).toEqual({ message: 'Password updated. Please log in.' });
+
+    // 3. New password logs in, the old one doesn't
+    expect((await login({ email: 'anjali@gmail.com', password: NEW_PASSWORD })).status).toBe(200);
+    expect((await login({ email: 'anjali@gmail.com', password: PASSWORD })).status).toBe(401);
+
+    // 4. Every old session is over: the refresh cookie and the access token are refused
+    expect((await refresh(oldCookie)).status).toBe(401);
+    const me = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${oldAccessToken}`);
+    expect(me.status).toBe(401);
+    expect(me.body.error.message).toBe('Password was changed, please log in again');
+
+    // 5. The link works only once
+    const again = await reset(token, 'Other#Pass99');
+    expect(again.status).toBe(400);
+    expect(again.body.error).toMatchObject({
+      code: 'OTP_INVALID',
+      message: 'This reset link is invalid or has expired',
+    });
+  });
+
+  it('answers the same for an unknown email and sends nothing', async () => {
+    const res = await forgot('nobody@gmail.com');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ message: forgotMessage });
+    expect(fakeEmail.outbox).toHaveLength(0);
+  });
+
+  it('validates the new password', async () => {
+    const res = await reset('some-token', 'weak');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      fields: { password: expect.any(String) },
+    });
+  });
+
+  it('answers the 4th forgot-password request from the same IP with 429', async () => {
+    for (let i = 0; i < 3; i++) {
+      expect((await forgot(`user${i}@gmail.com`)).status).toBe(200);
+    }
+
+    const res = await forgot('user4@gmail.com');
+
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
   });
 });

@@ -1,9 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ok } from '../../shared/http/response.js';
 import type {
+  ForgotPasswordInput,
   LoginInput,
   RegisterInput,
   ResendOtpInput,
+  ResetPasswordInput,
   VerifyEmailInput,
 } from './auth.schemas.js';
 import type { AuthService, SessionContext } from './auth.service.js';
@@ -61,6 +63,16 @@ export class AuthController {
   logout = async (req: Request, res: Response) => {
     const result = await this.auth.logout(readRefreshCookie(req));
     res.clearCookie(REFRESH_COOKIE_NAME, this.tokens.clearRefreshCookieOptions());
+    ok(res, result);
+  };
+
+  forgotPassword = async (req: Request, res: Response) => {
+    const result = await this.auth.forgotPassword(req.body as ForgotPasswordInput);
+    ok(res, result);
+  };
+
+  resetPassword = async (req: Request, res: Response) => {
+    const result = await this.auth.resetPassword(req.body as ResetPasswordInput);
     ok(res, result);
   };
 

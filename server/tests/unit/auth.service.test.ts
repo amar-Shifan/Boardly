@@ -18,7 +18,14 @@ function setup() {
     accessExpiresIn: '15m',
     isProduction: false,
   });
-  const service = new AuthService(users, otps, refreshTokens, email, tokens);
+  const service = new AuthService(
+    users,
+    otps,
+    refreshTokens,
+    email,
+    tokens,
+    'http://localhost:5173',
+  );
   return { service, users, otps, refreshTokens, email };
 }
 
@@ -401,5 +408,145 @@ describe('AuthService.me', () => {
     await expect(ctx.service.me('000000000000000000000000')).rejects.toMatchObject({
       status: 401,
     });
+  });
+});
+
+// The token from the reset link in the fake outbox
+function resetTokenFrom(ctx: ReturnType<typeof setup>): string {
+  const url = ctx.email.lastResetUrlFor(validInput.email)!;
+  return new URL(url).searchParams.get('token')!;
+}
+
+describe('AuthService.forgotPassword', () => {
+  const message = "If an account exists, we've emailed a reset link";
+
+  it('emails a reset link and stores only the HMAC of the token', async () => {
+    const ctx = setup();
+    const userId = await verifiedUser(ctx);
+
+    expect(await ctx.service.forgotPassword({ email: validInput.email })).toEqual({ message });
+
+    const url = ctx.email.lastResetUrlFor(validInput.email)!;
+    expect(url).toMatch(/^http:\/\/localhost:5173\/reset-password\?token=/);
+    const token = resetTokenFrom(ctx);
+    const stored = await ctx.otps.findLatestActive(userId, 'reset_password');
+    expect(stored?.codeHash).toBe(hmac(token));
+    expect(stored?.codeHash).not.toContain(token);
+  });
+
+  it('answers the same and sends nothing for unknown, unverified or blocked accounts', async () => {
+    const ctx = setup();
+    // Unverified
+    const { userId } = await registerAndGetCode(ctx);
+    expect(await ctx.service.forgotPassword({ email: validInput.email })).toEqual({ message });
+    // Blocked (verified first, then blocked)
+    const blocked = setup();
+    const blockedId = await verifiedUser(blocked);
+    await blocked.users.update(blockedId, { status: 'blocked', blockReason: 'Spam' });
+    expect(await blocked.service.forgotPassword({ email: validInput.email })).toEqual({ message });
+    // Unknown
+    expect(await ctx.service.forgotPassword({ email: 'nobody@gmail.com' })).toEqual({ message });
+
+    expect(ctx.email.outbox.filter((e) => e.type === 'password-reset')).toHaveLength(0);
+    expect(blocked.email.outbox.filter((e) => e.type === 'password-reset')).toHaveLength(0);
+    expect(await ctx.otps.findLatestActive(userId, 'reset_password')).toBeNull();
+  });
+
+  it('makes an older link stop working when a new one is requested', async () => {
+    const ctx = setup();
+    await verifiedUser(ctx);
+    await ctx.service.forgotPassword({ email: validInput.email });
+    const firstToken = resetTokenFrom(ctx);
+
+    await ctx.service.forgotPassword({ email: validInput.email });
+
+    await expect(
+      ctx.service.resetPassword({ token: firstToken, password: 'New#Password9' }),
+    ).rejects.toMatchObject({ status: 400, code: 'OTP_INVALID' });
+    await expect(
+      ctx.service.resetPassword({ token: resetTokenFrom(ctx), password: 'New#Password9' }),
+    ).resolves.toEqual({ message: 'Password updated. Please log in.' });
+  });
+});
+
+describe('AuthService.resetPassword', () => {
+  const newPassword = 'New#Password9';
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('changes the password, sets passwordChangedAt and logs out every device', async () => {
+    const ctx = setup();
+    const userId = await verifiedUser(ctx); // verifying created one refresh token
+    await ctx.service.login({
+      email: validInput.email,
+      password: validInput.password,
+      rememberMe: true,
+    });
+    await ctx.service.forgotPassword({ email: validInput.email });
+
+    const result = await ctx.service.resetPassword({
+      token: resetTokenFrom(ctx),
+      password: newPassword,
+    });
+
+    expect(result).toEqual({ message: 'Password updated. Please log in.' });
+    expect((await ctx.users.findById(userId))?.passwordChangedAt).toBeInstanceOf(Date);
+    // Every session is gone
+    expect(ctx.refreshTokens.all()).toHaveLength(2);
+    expect(ctx.refreshTokens.all().every((t) => t.revokedAt !== null)).toBe(true);
+    // The new password works, the old one doesn't
+    await expect(
+      ctx.service.login({ email: validInput.email, password: newPassword, rememberMe: false }),
+    ).resolves.toHaveProperty('accessToken');
+    await expect(
+      ctx.service.login({
+        email: validInput.email,
+        password: validInput.password,
+        rememberMe: false,
+      }),
+    ).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
+  });
+
+  it('rejects a link that was already used', async () => {
+    const ctx = setup();
+    await verifiedUser(ctx);
+    await ctx.service.forgotPassword({ email: validInput.email });
+    const token = resetTokenFrom(ctx);
+    await ctx.service.resetPassword({ token, password: newPassword });
+
+    await expect(
+      ctx.service.resetPassword({ token, password: 'Other#Pass99' }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'OTP_INVALID',
+      message: 'This reset link is invalid or has expired',
+    });
+  });
+
+  it('rejects an expired link (after 15 minutes)', async () => {
+    const ctx = setup();
+    await verifiedUser(ctx);
+    await ctx.service.forgotPassword({ email: validInput.email });
+    const token = resetTokenFrom(ctx);
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 16 * 60 * 1000);
+
+    await expect(ctx.service.resetPassword({ token, password: newPassword })).rejects.toMatchObject(
+      {
+        status: 400,
+        code: 'OTP_INVALID',
+      },
+    );
+  });
+
+  it('rejects an unknown token', async () => {
+    const ctx = setup();
+
+    await expect(
+      ctx.service.resetPassword({ token: 'made-up-token', password: newPassword }),
+    ).rejects.toMatchObject({ status: 400, code: 'OTP_INVALID' });
   });
 });

@@ -42,6 +42,7 @@ export function createContainer(overrides: ContainerOverrides = {}) {
     repositories.refreshTokens,
     emailService,
     tokenService,
+    env.CLIENT_URL,
   );
 
   // 4. HTTP layer
