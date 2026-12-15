@@ -2,6 +2,9 @@
 // Everything else receives its dependencies through constructors (no DI library).
 import { Router } from 'express';
 import { env } from './config/env.js';
+import { AdminUsersController } from './modules/admin/admin-users.controller.js';
+import { createAdminUsersRouter } from './modules/admin/admin-users.routes.js';
+import { AdminUsersService } from './modules/admin/admin-users.service.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
@@ -44,11 +47,13 @@ export function createContainer(overrides: ContainerOverrides = {}) {
     tokenService,
     env.CLIENT_URL,
   );
+  const adminUsersService = new AdminUsersService(repositories.users, repositories.refreshTokens);
 
   // 4. HTTP layer
   const authenticate = createAuthenticate(repositories.users, tokenService);
   const rateLimiters = createRateLimiters();
   const authController = new AuthController(authService, tokenService);
+  const adminUsersController = new AdminUsersController(adminUsersService);
 
   // 5. All API routes, mounted by app.ts at /api/v1
   const apiRouter = Router();
@@ -56,12 +61,17 @@ export function createContainer(overrides: ContainerOverrides = {}) {
     '/auth',
     createAuthRouter({ controller: authController, authenticate, rateLimiters }),
   );
+  apiRouter.use(
+    '/admin/users',
+    createAdminUsersRouter({ controller: adminUsersController, authenticate }),
+  );
 
   return {
     repositories,
     emailService,
     tokenService,
     authService,
+    adminUsersService,
     authenticate,
     rateLimiters,
     apiRouter,
