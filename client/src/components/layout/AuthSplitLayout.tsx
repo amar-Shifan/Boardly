@@ -27,7 +27,7 @@ export function AuthSplitLayout({
       <aside
         aria-hidden="true"
         className={cn(
-          'relative hidden flex-1 flex-col justify-between overflow-hidden p-12 lg:flex',
+          'relative hidden flex-1 flex-col justify-between gap-10 overflow-hidden p-12 lg:flex',
           isPurple ? 'bg-brand text-white' : 'bg-yellow text-ink',
         )}
       >
@@ -40,7 +40,6 @@ export function AuthSplitLayout({
         ) : (
           <>
             <span className="absolute -right-[70px] -bottom-[70px] size-[300px] rounded-full bg-coral-light" />
-            <span className="absolute bottom-[220px] left-[60px] size-[120px] -rotate-12 rounded-[36px] bg-brand" />
             <span className="absolute top-40 right-[90px] size-[60px] rounded-full bg-mint-light" />
           </>
         )}
@@ -59,9 +58,12 @@ export function AuthSplitLayout({
           </span>
           <span className="font-heading text-[44px] leading-[1.1] font-semibold">{headline}</span>
         </div>
-        <span className={cn('relative text-sm', isPurple ? 'text-[#EAE5FF]' : 'font-bold')}>
-          {footer}
-        </span>
+        <div className="relative flex flex-col gap-24">
+          {/* In the normal flow (not absolute), so on a short window the panel grows
+              instead of the square sliding up over the headline. */}
+          {!isPurple && <span className="ml-3 size-[120px] -rotate-12 rounded-[36px] bg-brand" />}
+          <span className={cn('text-sm', isPurple ? 'text-[#EAE5FF]' : 'font-bold')}>{footer}</span>
+        </div>
       </aside>
 
       <main className="flex flex-1 items-center justify-center px-8 py-12">{children}</main>

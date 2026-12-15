@@ -3,10 +3,12 @@ import { cn } from '@/lib/utils';
 interface LogoProps {
   // White square with a purple stroke, for use on a purple background.
   inverted?: boolean;
+  // Purple square but white name, for the dark admin sidebar.
+  onDark?: boolean;
 }
 
 // The Boardly mark (a square with a pen stroke) and name, as in the designs.
-export function Logo({ inverted = false }: LogoProps) {
+export function Logo({ inverted = false, onDark = false }: LogoProps) {
   return (
     <span className="flex items-center gap-2.5">
       <span
@@ -29,7 +31,12 @@ export function Logo({ inverted = false }: LogoProps) {
           <path d="M4 16c2-6 4-8 6-4s4 2 5-1 3-4 5-2" />
         </svg>
       </span>
-      <span className={cn('font-heading text-2xl font-bold', inverted ? 'text-white' : 'text-ink')}>
+      <span
+        className={cn(
+          'font-heading text-2xl font-bold',
+          inverted || onDark ? 'text-white' : 'text-ink',
+        )}
+      >
         Boardly
       </span>
     </span>

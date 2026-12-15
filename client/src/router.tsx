@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { AdminLayout } from '@/components/layout/AdminLayout';
 import { GuestRoute } from '@/components/routing/GuestRoute';
 import { HomeRedirect } from '@/components/routing/HomeRedirect';
 import { ProtectedRoute } from '@/components/routing/ProtectedRoute';
@@ -35,7 +36,13 @@ export const router = createBrowserRouter([
   },
   {
     element: <ProtectedRoute roles={['admin']} />,
-    children: [{ path: '/admin/users', element: <AdminUsersPage /> }],
+    children: [
+      {
+        // The sidebar layout wraps every admin page.
+        element: <AdminLayout />,
+        children: [{ path: '/admin/users', element: <AdminUsersPage /> }],
+      },
+    ],
   },
   { path: '*', element: <NotFoundPage /> },
 ]);
