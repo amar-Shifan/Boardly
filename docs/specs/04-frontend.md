@@ -60,7 +60,7 @@ After login: admin → `/admin/users`, tutor → `/tutor`, student → `/student
 
 ## Page behaviour
 - **Login**: email, password (show/hide), "Keep me logged in" checkbox (rememberMe), forgot link. EMAIL_NOT_VERIFIED → call resend-otp and go to `/verify-email?email=…`. ACCOUNT_BLOCKED → show the reason in an alert.
-- **Signup**: name, email, password with a live strength checklist (same 4 rules as the server), role cards, terms checkbox. Success → `/verify-email?email=…`.
+- **Signup**: name, email, password with a live strength checklist (same 5 rules as the server), role cards, terms checkbox. Success → `/verify-email?email=…`.
 - **OTP**: shadcn input-otp; auto-submit when 6 digits are entered; show attempts left from the error; resend button disabled during the countdown. Success → session set → redirect home.
 - **Forgot**: always shows the same "check your email" state after submit.
 - **Reset**: new password + confirm; invalid/expired token → message with a link back to forgot-password.

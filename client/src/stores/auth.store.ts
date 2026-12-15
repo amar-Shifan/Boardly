@@ -8,6 +8,7 @@ interface AuthState {
   blockedReason: string | null;
   setSession: (accessToken: string, user: PublicUser) => void;
   clear: (blockedReason?: string) => void;
+  clearBlockedReason: () => void;
 }
 
 // Kept in memory only (no `persist`): a token in localStorage could be stolen by an XSS bug.
@@ -19,4 +20,5 @@ export const useAuthStore = create<AuthState>()((set) => ({
   setSession: (accessToken, user) => set({ accessToken, user, blockedReason: null }),
   clear: (blockedReason) =>
     set({ accessToken: null, user: null, blockedReason: blockedReason ?? null }),
+  clearBlockedReason: () => set({ blockedReason: null }),
 }));

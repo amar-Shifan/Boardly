@@ -31,6 +31,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        // Boardly: the big submit buttons in the auth designs (54px tall).
+        xl: "h-[54px] gap-2 rounded-[14px] px-6 text-base font-extrabold",
       },
     },
     defaultVariants: {
